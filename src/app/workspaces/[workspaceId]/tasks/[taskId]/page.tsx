@@ -1,5 +1,7 @@
 import { auth } from "@clerk/nextjs/server";
 
+import { SignInPrompt } from "@/components/SignInPrompt";
+
 import { WorkspaceView } from "../../components/WorkspaceView";
 
 type PageParams = {
@@ -16,7 +18,7 @@ export default async function Page({
 
   const { isAuthenticated, userId } = await auth();
 
-  if (!isAuthenticated || !userId) return <div>Please Signin</div>;
+  if (!isAuthenticated || !userId) return <SignInPrompt />;
 
   const workspaceIdNumber = Number(workspaceId);
   const taskIdNumber = Number(taskId);
