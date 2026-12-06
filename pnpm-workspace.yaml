@@ -1,2 +1,11 @@
+allowBuilds:
+  '@clerk/shared': false
+  '@prisma/client': true
+  '@prisma/engines': true
+  '@tailwindcss/oxide': false
+  esbuild: false
+  prisma: false
+  sharp: false
+  unrs-resolver: false
 publicHoistPattern:
   - '*eslint*'
