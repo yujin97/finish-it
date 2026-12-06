@@ -1,8 +1,6 @@
 import { redirect } from "next/navigation";
 import { auth } from "@clerk/nextjs/server";
-import { SignInButton, SignUpButton } from "@clerk/nextjs";
 import {
-  ArrowRight,
   CheckCircle2,
   Circle,
   Clock,
@@ -12,7 +10,7 @@ import {
   Users,
 } from "lucide-react";
 
-import { Button } from "@/components/ui/button";
+import { LandingAuthButtons } from "./components/LandingAuthButtons";
 
 export default async function Home() {
   const { isAuthenticated } = await auth();
@@ -46,23 +44,7 @@ export default async function Home() {
             tasks across clear stages, and actually ship what matters.
           </p>
 
-          <div className="mt-2 flex w-full flex-col items-center justify-center gap-3 sm:w-auto sm:flex-row">
-            <SignUpButton>
-              <Button size="lg" className="w-full min-w-[164px] sm:w-auto">
-                Get Started
-                <ArrowRight className="size-4" />
-              </Button>
-            </SignUpButton>
-            <SignInButton>
-              <Button
-                variant="outline"
-                size="lg"
-                className="w-full min-w-[164px] bg-card sm:w-auto"
-              >
-                Sign In
-              </Button>
-            </SignInButton>
-          </div>
+          <LandingAuthButtons />
         </div>
 
         <div className="w-full overflow-hidden rounded-2xl border border-border/80 bg-card p-4 text-left shadow-sm sm:p-6">
