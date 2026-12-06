@@ -1,5 +1,6 @@
 "use client";
-import { useState, useEffect } from "react";
+
+import { useState } from "react";
 import { Task, Status } from "@prisma-generated/client";
 import {
   DndContext,
@@ -52,19 +53,22 @@ export function TaskLists({ workspaceId, tasksByStatusList, statuses }: Props) {
   const pointerSensor = useSensor(PointerSensor, {
     activationConstraint: {
       delay: 150,
-      tolerance: 0,
+      tolerance: 5,
     },
   });
 
+  const [prevTasksByStatusList, setPrevTasksByStatusList] =
+    useState(tasksByStatusList);
   const [sortableTasksByStatusList, setSortableTasksByStatusList] = useState(
-    mapTasksBystatusListToSortableList(tasksByStatusList),
+    () => mapTasksBystatusListToSortableList(tasksByStatusList),
   );
 
-  useEffect(() => {
+  if (tasksByStatusList !== prevTasksByStatusList) {
+    setPrevTasksByStatusList(tasksByStatusList);
     setSortableTasksByStatusList(
       mapTasksBystatusListToSortableList(tasksByStatusList),
     );
-  }, [tasksByStatusList]);
+  }
 
   function findContainer(id: string) {
     if (id in sortableTasksByStatusList) {
@@ -82,6 +86,7 @@ export function TaskLists({ workspaceId, tasksByStatusList, statuses }: Props) {
 
     return containerId;
   }
+
   return (
     <DndContext
       id="taskLists"
@@ -97,7 +102,6 @@ export function TaskLists({ workspaceId, tasksByStatusList, statuses }: Props) {
 
         if (typeof id !== "string" || typeof overId !== "string") return;
 
-        // Find the containers
         const activeContainer = findContainer(id);
         const overContainer = findContainer(overId);
 
@@ -113,7 +117,6 @@ export function TaskLists({ workspaceId, tasksByStatusList, statuses }: Props) {
           const activeItems = prev[activeContainer];
           const overItems = prev[overContainer];
 
-          // Find the indexes for the items
           const activeIndex = activeItems.findIndex(
             ({ sortId }) => sortId === id,
           );
@@ -123,7 +126,6 @@ export function TaskLists({ workspaceId, tasksByStatusList, statuses }: Props) {
 
           let newIndex;
           if (overId in prev) {
-            // We're at the root droppable of a container
             newIndex = overItems.length + 1;
           } else {
             const isBelowLastItem =
@@ -213,7 +215,7 @@ export function TaskLists({ workspaceId, tasksByStatusList, statuses }: Props) {
         });
       }}
     >
-      <div className="flex flex-1 flex-col sm:flex-row gap-4 lg:gap-6">
+      <div className="grid flex-1 grid-cols-1 items-stretch gap-4 md:grid-cols-3 lg:gap-5">
         {Object.entries(sortableTasksByStatusList).map(
           ([statusId, tasks], statusIdx) => (
             <TaskList
@@ -225,6 +227,7 @@ export function TaskLists({ workspaceId, tasksByStatusList, statuses }: Props) {
                 sortOrder: task.sortOrder.toString(),
               }))}
               nextStatusId={statuses[statusIdx + 1]?.id}
+              nextStatusName={statuses[statusIdx + 1]?.name}
             />
           ),
         )}

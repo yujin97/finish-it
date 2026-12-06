@@ -1,14 +1,16 @@
 "use client";
 
+import { useRouter } from "next/navigation";
+import { FolderKanban } from "lucide-react";
+
 import {
   Select,
-  SelectTrigger,
   SelectContent,
   SelectGroup,
   SelectItem,
+  SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { useRouter } from "next/navigation";
 
 type Workspace = {
   name: string;
@@ -25,15 +27,21 @@ export function WorkspaceSelect({ currentWorkspace, workspaces }: Props) {
 
   return (
     <Select
-      defaultValue={`${currentWorkspace.id}`}
+      value={`${currentWorkspace.id}`}
       onValueChange={(workspaceId) => {
         router.push(`/workspaces/${workspaceId}`);
       }}
     >
-      <SelectTrigger className="w-[180px]">
-        <SelectValue placeholder="Workspace" />
+      <SelectTrigger
+        size="sm"
+        className="w-[190px] bg-card font-medium text-foreground shadow-2xs sm:w-[220px]"
+      >
+        <div className="flex items-center gap-2 truncate">
+          <FolderKanban className="size-3.5 shrink-0 text-muted-foreground" />
+          <SelectValue placeholder="Select workspace" />
+        </div>
       </SelectTrigger>
-      <SelectContent>
+      <SelectContent align="start">
         <SelectGroup>
           {workspaces.map(({ id, name }) => (
             <SelectItem key={id} value={`${id}`}>

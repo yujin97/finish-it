@@ -28,6 +28,9 @@ export default async function Page({
       deletedAt: null,
       workspace: { userWorkspace: { some: { userId } } },
     },
+    include: {
+      status: true,
+    },
   });
 
   if (!task) return null;

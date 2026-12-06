@@ -7,25 +7,71 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { useClerk } from "@clerk/nextjs";
 import { toast } from "sonner";
 import {
+  Calendar,
+  CheckCircle2,
+  Circle,
+  Clock,
+  Pencil,
+} from "lucide-react";
+
+import { Status, Task } from "@prisma-generated/client";
+import {
   Dialog,
   DialogContent,
-  DialogHeader,
+  DialogDescription,
   DialogFooter,
+  DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
+import { Spinner } from "@/components/ui/spinner";
+import { cn } from "@/lib/utils";
+
 import { DeleteTaskButton } from "../components/DeleteTaskButton";
 import { taskSchema, CreateTaskFormData } from "../schemas/createTaskFormData";
 import { updateTask } from "../db/updateTask";
 
-import { Task } from "@prisma-generated/client";
-
 type Props = {
-  task?: Omit<Task, "sortOrder">;
+  task?: Omit<Task, "sortOrder"> & { status?: Status };
   viewPath?: string;
 };
+
+const dateFormatter = new Intl.DateTimeFormat("en-US", {
+  month: "short",
+  day: "numeric",
+  year: "numeric",
+});
+
+function StatusBadge({ name }: { name: string }) {
+  const normalized = name.toLowerCase();
+
+  if (normalized === "finished" || normalized === "done") {
+    return (
+      <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-500/10 px-2.5 py-0.5 text-xs font-medium text-emerald-700 dark:text-emerald-400">
+        <CheckCircle2 className="size-3" />
+        {name}
+      </span>
+    );
+  }
+
+  if (normalized === "doing" || normalized === "in progress") {
+    return (
+      <span className="inline-flex items-center gap-1.5 rounded-full bg-amber-500/10 px-2.5 py-0.5 text-xs font-medium text-amber-700 dark:text-amber-400">
+        <Clock className="size-3" />
+        {name}
+      </span>
+    );
+  }
+
+  return (
+    <span className="inline-flex items-center gap-1.5 rounded-full bg-muted px-2.5 py-0.5 text-xs font-medium text-muted-foreground">
+      <Circle className="size-3" />
+      {name}
+    </span>
+  );
+}
 
 export function TaskDetailsDialog({ task, viewPath }: Props) {
   const router = useRouter();
@@ -61,7 +107,6 @@ export function TaskDetailsDialog({ task, viewPath }: Props) {
       });
       toast.success("Task updated successfully!", { duration: 3000 });
     } else {
-      // Map error codes to user-friendly messages with appropriate actions
       switch (result.error) {
         case "SESSION_EXPIRED":
           toast.error(
@@ -69,7 +114,7 @@ export function TaskDetailsDialog({ task, viewPath }: Props) {
               Your session has expired.{" "}
               <button
                 onClick={() => signOut({ redirectUrl: window.location.href })}
-                className="underline font-semibold"
+                className="font-semibold underline"
               >
                 Sign in again
               </button>
@@ -115,9 +160,8 @@ export function TaskDetailsDialog({ task, viewPath }: Props) {
     setIsEditMode(false);
   };
 
-  const handleOpenChange = (open: boolean) => {
-    if (!open) {
-      // Check for unsaved changes only when in edit mode
+  const handleOpenChange = (nextOpen: boolean) => {
+    if (!nextOpen) {
       if (isEditMode && isDirty) {
         const confirmed = window.confirm(
           "You have unsaved changes. Are you sure you want to close?",
@@ -125,7 +169,6 @@ export function TaskDetailsDialog({ task, viewPath }: Props) {
         if (!confirmed) return;
       }
 
-      // Navigate back
       if (viewPath) {
         router.push(viewPath);
       } else {
@@ -134,31 +177,43 @@ export function TaskDetailsDialog({ task, viewPath }: Props) {
     }
   };
 
+  const hasDescription = task.description.trim().length > 0;
+
   return (
     <Dialog open={open} onOpenChange={handleOpenChange}>
-      <DialogContent className="sm:max-w-[425px]">
+      <DialogContent className="sm:max-w-[500px]">
         {!isEditMode ? (
           <>
-            <DialogHeader>
-              <DialogTitle>Task Details</DialogTitle>
+            <DialogHeader className="gap-3 text-left">
+              <div className="flex flex-wrap items-center gap-2.5 pr-6">
+                {task.status && <StatusBadge name={task.status.name} />}
+                <span className="inline-flex items-center gap-1 text-xs text-muted-foreground">
+                  <Calendar className="size-3" />
+                  Updated {dateFormatter.format(new Date(task.updatedAt))}
+                </span>
+              </div>
+              <DialogTitle className="text-xl leading-snug break-words">
+                {task.title}
+              </DialogTitle>
             </DialogHeader>
 
-            <div className="space-y-4 p-6">
-              <div>
-                <label className="font-semibold text-sm text-muted-foreground">
-                  Title
-                </label>
-                <p className="mt-1">{task.title}</p>
-              </div>
-              <div>
-                <label className="font-semibold text-sm text-muted-foreground">
-                  Description
-                </label>
-                <p className="mt-1 whitespace-pre-wrap">{task.description}</p>
+            <div className="space-y-2 py-1">
+              <p className="text-xs font-medium uppercase tracking-wider text-muted-foreground">
+                Description
+              </p>
+              <div
+                className={cn(
+                  "rounded-lg border border-border/70 bg-muted/35 p-3.5 text-sm leading-relaxed whitespace-pre-wrap break-words",
+                  !hasDescription && "italic text-muted-foreground",
+                )}
+              >
+                {hasDescription
+                  ? task.description
+                  : "No description provided."}
               </div>
             </div>
 
-            <DialogFooter>
+            <DialogFooter className="border-t border-border/60 pt-4 sm:justify-between">
               <DeleteTaskButton
                 workspaceId={task.workspaceId}
                 taskId={task.id}
@@ -170,7 +225,8 @@ export function TaskDetailsDialog({ task, viewPath }: Props) {
                   setIsEditMode(true);
                 }}
               >
-                Edit
+                <Pencil className="size-3.5" />
+                Edit Task
               </Button>
             </DialogFooter>
           </>
@@ -178,47 +234,62 @@ export function TaskDetailsDialog({ task, viewPath }: Props) {
           <>
             <DialogHeader>
               <DialogTitle>Edit Task</DialogTitle>
+              <DialogDescription>
+                Update the title or description for this task.
+              </DialogDescription>
             </DialogHeader>
 
             <form
               onSubmit={handleSubmit(onSubmit)}
-              className="space-y-4 p-6"
+              className="flex flex-col gap-4 pt-2"
               id="edit-task-form"
             >
-              <div className="flex flex-1 w-full gap-3 flex-col items-start">
-                <label htmlFor="name" className="font-semibold text-sm">
+              <div className="flex flex-col gap-2">
+                <label
+                  htmlFor="edit-task-name"
+                  className="text-sm font-medium text-foreground"
+                >
                   Title
                 </label>
                 <Input
-                  id="name"
-                  placeholder="A very cool task"
+                  id="edit-task-name"
+                  placeholder="What needs to be finished?"
+                  aria-invalid={!!errors.name}
                   {...register("name")}
                   disabled={isSubmitting}
                 />
                 {errors.name && (
-                  <p className="text-red-600 text-sm">{errors.name.message}</p>
+                  <p className="text-xs text-destructive">
+                    {errors.name.message}
+                  </p>
                 )}
               </div>
 
-              <div className="flex flex-1 w-full gap-3 flex-col items-start">
-                <label htmlFor="description" className="font-semibold text-sm">
+              <div className="flex flex-col gap-2">
+                <label
+                  htmlFor="edit-task-description"
+                  className="text-sm font-medium text-foreground"
+                >
                   Description
                 </label>
                 <Textarea
-                  id="description"
-                  placeholder="Doing cool stuffs"
+                  id="edit-task-description"
+                  placeholder="Add helpful context, links, or notes..."
+                  rows={4}
+                  className="min-h-24 resize-y"
+                  aria-invalid={!!errors.description}
                   {...register("description")}
                   disabled={isSubmitting}
                 />
                 {errors.description && (
-                  <p className="text-red-600 text-sm">
+                  <p className="text-xs text-destructive">
                     {errors.description.message}
                   </p>
                 )}
               </div>
             </form>
 
-            <DialogFooter>
+            <DialogFooter className="pt-2">
               <Button
                 type="button"
                 variant="outline"
@@ -232,7 +303,14 @@ export function TaskDetailsDialog({ task, viewPath }: Props) {
                 form="edit-task-form"
                 disabled={isSubmitting}
               >
-                {isSubmitting ? "Saving..." : "Save"}
+                {isSubmitting ? (
+                  <>
+                    <Spinner className="size-4" />
+                    Saving...
+                  </>
+                ) : (
+                  "Save Changes"
+                )}
               </Button>
             </DialogFooter>
           </>

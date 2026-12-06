@@ -1,15 +1,12 @@
 "use client";
+
+import { useEffect, useRef } from "react";
 import Link from "next/link";
-import {
-  Card,
-  CardHeader,
-  CardTitle,
-  CardContent,
-  CardFooter,
-} from "@/components/ui/card";
 import { useSortable } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
-import { useEffect, useState } from "react";
+import { GripVertical } from "lucide-react";
+
+import { cn } from "@/lib/utils";
 
 import { TaskActionButton } from "./TaskActionButton";
 
@@ -20,6 +17,7 @@ type Props = {
   title: string;
   description: string;
   nextStatusId?: number;
+  nextStatusName?: string;
 };
 
 export function TaskCard({
@@ -29,8 +27,9 @@ export function TaskCard({
   title,
   description,
   nextStatusId,
+  nextStatusName,
 }: Props) {
-  const [shouldPreventClick, setShouldPreventClick] = useState<boolean>(false);
+  const shouldPreventClickRef = useRef(false);
 
   const {
     attributes,
@@ -45,23 +44,27 @@ export function TaskCard({
 
   useEffect(() => {
     if (isDragging) {
-      setShouldPreventClick(true);
-    } else if (shouldPreventClick) {
-      const timer = setTimeout(() => setShouldPreventClick(false), 100);
+      shouldPreventClickRef.current = true;
+    } else if (shouldPreventClickRef.current) {
+      const timer = setTimeout(() => {
+        shouldPreventClickRef.current = false;
+      }, 100);
       return () => clearTimeout(timer);
     }
-  }, [isDragging, shouldPreventClick]);
+  }, [isDragging]);
 
   const dragStyles = {
     transform: CSS.Transform.toString(transform),
     transition,
   };
 
+  const hasDescription = description.trim().length > 0;
+
   return (
     <Link
       href={`/workspaces/${workspaceId}/tasks/${taskId}`}
       onClickCapture={(event) => {
-        if (shouldPreventClick) {
+        if (shouldPreventClickRef.current) {
           event.preventDefault();
         }
       }}
@@ -69,30 +72,46 @@ export function TaskCard({
       {...listeners}
       ref={setNodeRef}
       style={dragStyles}
-      className={`${isDragging ? "cursor-grabbing" : "cursor-pointer"}`}
+      className={cn(
+        "group block rounded-lg outline-none focus-visible:ring-2 focus-visible:ring-ring",
+        isDragging ? "z-50 cursor-grabbing" : "cursor-pointer",
+      )}
     >
-      <Card className={`hover:shadow-md transition-shadow duration-200`}>
-        <CardHeader className="pb-2">
-          <CardTitle className="text-sm font-medium truncate">
+      <div
+        className={cn(
+          "rounded-lg border border-border/80 bg-card p-3.5 shadow-2xs transition-all duration-150",
+          "group-hover:border-foreground/20 group-hover:shadow-sm",
+          isDragging && "opacity-70 shadow-lg ring-2 ring-primary/25",
+        )}
+      >
+        <div className="flex items-start justify-between gap-2">
+          <h3 className="text-sm font-medium leading-snug text-foreground line-clamp-2 break-words">
             {title}
-          </CardTitle>
-        </CardHeader>
-        <CardContent className="pt-0">
-          <div className="text-xs text-muted-foreground line-clamp-3 break-words">
+          </h3>
+          <GripVertical
+            aria-hidden
+            className="mt-0.5 size-3.5 shrink-0 text-muted-foreground/45 opacity-0 transition-opacity group-hover:opacity-100"
+          />
+        </div>
+
+        {hasDescription && (
+          <p className="mt-1.5 text-xs leading-relaxed text-muted-foreground line-clamp-3 break-words">
             {description}
-          </div>
-        </CardContent>
+          </p>
+        )}
+
         {!!nextStatusId && (
-          <CardFooter>
+          <div className="mt-3 flex items-center justify-end border-t border-border/50 pt-2.5">
             <TaskActionButton
-              label="NEXT"
+              label={nextStatusName ? `Move to ${nextStatusName}` : "Next"}
               taskId={taskId}
               workspaceId={workspaceId}
               nextStatusId={nextStatusId}
+              nextStatusName={nextStatusName}
             />
-          </CardFooter>
+          </div>
         )}
-      </Card>
+      </div>
     </Link>
   );
 }
