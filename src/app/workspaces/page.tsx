@@ -1,5 +1,8 @@
 import { auth } from "@clerk/nextjs/server";
 import Link from "next/link";
+
+import { SignInPrompt } from "@/components/SignInPrompt";
+import { Button } from "@/components/ui/button";
 import {
   Table,
   TableBody,
@@ -8,14 +11,12 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { Button } from "@/components/ui/button";
-
 import { prisma } from "@/utils/prismaClient";
 
 export default async function Page() {
   const { isAuthenticated, userId } = await auth();
 
-  if (!isAuthenticated || !userId) return <div>Please Login</div>;
+  if (!isAuthenticated || !userId) return <SignInPrompt />;
 
   const workspaces = await prisma.userWorkspace.findMany({
     include: {
